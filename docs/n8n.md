@@ -128,3 +128,7 @@ Ursa ne prati Slack, pa leadove iz oglasa dobiva na mail.
 ## Mailovi A, B, C bez linkova (30. 11. 2026.)
 
 Testni Mail A s linkovima završio je u Gmailovom Spamu. Mailovi A (1 h nakon kviza), B (24 h) i C (1 h nakon checkouta) sada idu kao **čisti tekst bez ijednog linka** (bez HTML dijela). Ursin broj je u tekstu, a Mail A umjesto linka na plan traži odgovor ("odgovori i poslat ću ti plan"). Odgovori grade ugled pošiljatelja. Mail D (24 h nakon checkouta) i dalje ima link na plan.
+
+## Obavijest o kliku na checkout (30. 11. 2026.)
+
+Čim netko klikne checkout na VSL-u, n8n odmah šalje mail Ursi i vlasniku (Config `ALERT_EMAILS`, u repou prazan jer je repo javan): ime, mobitel s linkom za poziv, gumb "Otvori WhatsApp s napisanom porukom", email, paket i odgovori iz kviza (`Checkout: kviz odgovori` dohvaća ih iz PostHoga po emailu). U mailu piše da se pričeka 10–15 minuta prije poziva jer osoba možda baš plaća. Postojeći tok (mail C nakon 1 h, mail D nakon 24 h, Slack) ostaje isti.

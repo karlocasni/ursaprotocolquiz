@@ -139,6 +139,12 @@
               "name": "SLACK_ADS_CHANNEL",
               "value": "ursa-ads",
               "type": "string"
+            },
+            {
+              "id": "5b0e7c1a-2f4d-4a8e-9c61-alertemails01",
+              "name": "ALERT_EMAILS",
+              "value": "",
+              "type": "string"
             }
           ]
         },
@@ -989,6 +995,85 @@
         }
       },
       "onError": "continueRegularOutput"
+    },
+    {
+      "id": "ck1",
+      "name": "Checkout: kviz odgovori",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        720
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "PostHog personal API key"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.POSTHOG_HOST }}/api/projects/{{ $('Config').first().json.POSTHOG_PROJECT_ID }}/query/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: { kind: 'HogQLQuery', query: \"SELECT argMax(properties.goal, timestamp), argMax(properties.bodytype, timestamp), argMax(properties.age, timestamp), argMax(properties.struggle, timestamp), argMax(properties.fear, timestamp), argMax(properties.motivation, timestamp), argMax(properties.gender, timestamp) FROM events WHERE event = 'quiz_completed' AND person.properties.email = {email}\", values: { email: $('Parse payload').first().json.email } } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "ck2",
+      "name": "Checkout: alert tekst",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        720
+      ],
+      "parameters": {
+        "jsCode": "// Odmah nakon klika na checkout: mail Ursi i vlasniku s podacima za poziv ili WhatsApp\nconst p = $('Parse payload').first().json;\nconst cfg = $('Config').first().json;\nconst to = String(cfg.ALERT_EMAILS || '').split(/[\\s,;]+/).filter(Boolean);\nif (!to.length || !p.email) return [];\n\nconst r = (($json.results || [])[0]) || [];\nconst [goal, bodytype, age, struggle, fear, motivation, gender] = r;\nconst esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst dash = (v) => (v ? String(v) : '—');\nconst f = String(gender || '').toLowerCase().startsWith('ž');\nconst name = p.first_name && p.first_name !== 'Prijatelju' ? p.first_name : '';\nconst plan = p.plan === 'premium' ? 'Premium (180 dana)' : p.plan === 'standard' ? 'Standard (90 dana)' : dash(p.plan);\nconst digits = String(p.phone || '').replace(/\\D/g, '');\nconst waText = `Bok${name ? ' ' + name : ''}, Ursa ovdje. Vidio sam da te zanima Ursa Protocol. Ima li nešto što te još muči prije nego kreneš? Rado ti odgovorim.`;\nconst waLink = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(waText)}` : '';\nconst personUrl = `https://eu.posthog.com/project/${cfg.POSTHOG_PROJECT_ID}/person/${encodeURIComponent(p.email)}`;\nconst when = new Date().toLocaleTimeString('hr-HR', { timeZone: 'Europe/Zagreb', hour: '2-digit', minute: '2-digit' });\n\nconst rows = [\n  ['Paket', `${plan}${p.value ? ' · ' + p.value + ' €' : ''}`],\n  ['Email', p.email],\n  ['Spol / dob', `${dash(gender)}, ${dash(age)}`],\n  ['Cilj', dash(goal)],\n  ['Tip tijela', dash(bodytype)],\n  ['Najveći problem', dash(struggle)],\n  ['Strah', dash(fear)],\n  ['Motivacija', dash(motivation)],\n  ['Oglas', dash(p.utm_content)],\n];\nconst contact = digits\n  ? `<p style=\"margin:0 0 6px;font-size:22px;font-weight:bold;\"><a href=\"tel:+${digits}\" style=\"color:#111827;text-decoration:none;\">+${digits}</a></p>\n<p style=\"margin:0 0 14px;\"><a href=\"${esc(waLink)}\" style=\"display:inline-block;background:#25d366;color:#06210f;font-weight:bold;padding:10px 16px;border-radius:8px;text-decoration:none;\">Otvori WhatsApp s napisanom porukom</a></p>`\n  : `<p style=\"margin:0 0 14px;font-size:15px;\"><b>${f ? 'Nije ostavila' : 'Nije ostavio'} broj.</b> Javi se mailom: <a href=\"mailto:${esc(p.email)}\">${esc(p.email)}</a></p>`;\n\nconst html = `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#111827;\">\n<p style=\"margin:0 0 4px;font-size:13px;color:#6b7280;\">Checkout klik u ${when}</p>\n<h1 style=\"font-size:20px;margin:0 0 12px;\">${esc(name || 'Bez imena')} ${f ? 'je kliknula' : 'je kliknuo'} na checkout</h1>\n${contact}\n<table cellpadding=\"0\" cellspacing=\"0\" style=\"font-size:14px;line-height:1.5;border-collapse:collapse;\">\n${rows.map(([k, v]) => `<tr><td style=\"padding:4px 14px 4px 0;color:#6b7280;vertical-align:top;white-space:nowrap;\">${k}</td><td style=\"padding:4px 0;\">${esc(v)}</td></tr>`).join('')}\n</table>\n<p style=\"margin:16px 0 0;font-size:13px;color:#6b7280;\">Možda baš sad plaća: pričekaj 10–15 minuta prije poziva i provjeri u admin panelu je li kupnja već prošla. Sve o osobi: <a href=\"${esc(personUrl)}\">PostHog</a></p>\n</div>`;\nconst text = [`${name || 'Bez imena'} ${f ? 'je kliknula' : 'je kliknuo'} na checkout (${when})`, digits ? `Mobitel: +${digits}` : 'Nema broja', `WhatsApp: ${waLink || '—'}`, ...rows.map(([k, v]) => `${k}: ${v}`), `PostHog: ${personUrl}`].join('\\n');\n\nreturn [{ json: { request: { from: cfg.ALERT_FROM || 'Ursa leadovi <ursa@nemaneide.com>', to, subject: `Checkout klik: ${name || p.email} (${plan})`, html, text } } }];\n"
+      }
+    },
+    {
+      "id": "ck3",
+      "name": "Checkout: alert mail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        720
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "resendApi": {
+          "name": "Ursa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "predefinedCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {},
+        "nodeCredentialType": "resendApi"
+      }
     }
   ],
   "pinData": {},
@@ -1060,6 +1145,11 @@
         [
           {
             "node": "Checkout: wait 1h",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Checkout: kviz odgovori",
             "type": "main",
             "index": 0
           }
@@ -1290,6 +1380,28 @@
         [
           {
             "node": "Slack: novi lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkout: kviz odgovori": {
+      "main": [
+        [
+          {
+            "node": "Checkout: alert tekst",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkout: alert tekst": {
+      "main": [
+        [
+          {
+            "node": "Checkout: alert mail",
             "type": "main",
             "index": 0
           }

@@ -132,3 +132,7 @@ Testni Mail A s linkovima završio je u Gmailovom Spamu. Mailovi A (1 h nakon kv
 ## Obavijest o kliku na checkout (30. 11. 2026.)
 
 Čim netko klikne checkout na VSL-u, n8n odmah šalje mail Ursi i vlasniku (Config `ALERT_EMAILS`, u repou prazan jer je repo javan): ime, mobitel s linkom za poziv, gumb "Otvori WhatsApp s napisanom porukom", email, paket i odgovori iz kviza (`Checkout: kviz odgovori` dohvaća ih iz PostHoga po emailu). U mailu piše da se pričeka 10–15 minuta prije poziva jer osoba možda baš plaća. Postojeći tok (mail C nakon 1 h, mail D nakon 24 h, Slack) ostaje isti.
+
+## Odgovori na mailove idu Ursi (30. 11. 2026.)
+
+`ursa@nemaneide.com` nema sandučić (MX je na Zohu, ali korisnik ne postoji), pa bi se odgovori leadova vraćali. Mailovi A–D sad imaju `reply_to` iz Config `REPLY_TO` (Ursin Gmail; u repou prazno jer je repo javan), a `List-Unsubscribe` mailto ide na istu adresu. Slanje i dalje ide preko Resenda.

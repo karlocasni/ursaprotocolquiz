@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <link rel="icon" type="image/png" href="images/favicon.png" />
     <link rel="stylesheet" href="assets/ursa.css?v=1" />
-    <link rel="stylesheet" href="assets/quiz.css?v=3" />
+    <link rel="stylesheet" href="assets/quiz.css?v=4" />
     <!-- PostHog Snippet -->
     <script>
         !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group identify setPersonProperties setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags resetGroups onFeatureFlags addFeatureFlagsHandler onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -238,9 +238,10 @@
                 <p class="q-form-lead">Upiši email da ti pošaljemo rezultat i link na video, da ga ne izgubiš.</p>
                 <div class="input-group"><i class="fa-solid fa-envelope"></i><input type="email" id="input-email"
                         placeholder="Tvoj email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" /></div>
+                <p class="q-form-hint q-suggest" id="email-suggest" hidden></p>
                 <div class="input-group"><i class="fa-solid fa-phone"></i><input type="tel" id="input-phone"
                         placeholder="Broj mobitela (neobavezno)" autocomplete="tel" inputmode="tel" /></div>
-                <p class="q-form-hint">Mail zna završiti u spamu. Ostavi broj pa ti plan pošaljemo i porukom.</p>
+                <p class="q-form-hint" id="phone-hint">Mail zna završiti u spamu. Ostavi broj pa ti plan pošaljemo i porukom.</p>
                 <button class="btn" id="btn-email-submit" onclick="submitEmail()">Pokaži mi rješenje</button>
                 <p class="q-form-note">Bez spama. Šaljemo samo tvoj plan i par poruka o njemu, a odjaviti se možeš kad god želiš. Broj koristimo samo da ti pošaljemo plan porukom i da ti se Ursa može javiti.</p>
             </div>
@@ -511,12 +512,80 @@
             return base + '?' + new URLSearchParams(p).toString();
         }
 
+        // ---------- Provjera emaila i broja: manje krivih adresa = manje odbijenih mailova (bolji ugled pošiljatelja) ----------
+        const EMAIL_DOMAINS = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'me.com', 'net.hr', 't-com.hr', 'inet.hr', 'gmx.com', 'gmx.net', 'hotmail.hr', 'protonmail.com', 'proton.me'];
+        function editDistance(a, b) {
+            const m = a.length, n = b.length, row = Array.from({ length: n + 1 }, (_, j) => j);
+            for (let i = 1; i <= m; i++) {
+                let prev = row[0]; row[0] = i;
+                for (let j = 1; j <= n; j++) {
+                    const tmp = row[j];
+                    row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+                    prev = tmp;
+                }
+            }
+            return row[n];
+        }
+        function suggestEmail(email) {
+            const at = email.lastIndexOf('@');
+            if (at < 1) return '';
+            const dom = email.slice(at + 1);
+            if (!dom || EMAIL_DOMAINS.includes(dom)) return '';
+            let best = '', bestD = 3;
+            for (const d of EMAIL_DOMAINS) { const x = editDistance(dom, d); if (x < bestD) { bestD = x; best = d; } }
+            return best && bestD <= 2 ? email.slice(0, at + 1) + best : '';
+        }
+        let emailSuggestedFor = '';
+        function showEmailSuggestion(email, sug) {
+            const box = document.getElementById('email-suggest');
+            const mislio = state.gender === 'Žensko' ? 'mislila' : 'mislio';
+            box.innerHTML = `Jesi li ${mislio} <b>${sug.replace(/[<>&]/g, '')}</b>? <button type="button" class="q-suggest-yes">Da, ispravi</button> <button type="button" class="q-suggest-no">Ne, točno je</button>`;
+            box.hidden = false;
+            box.querySelector('.q-suggest-yes').onclick = () => {
+                document.getElementById('input-email').value = sug; emailSuggestedFor = sug; box.hidden = true;
+                if (window.posthog) posthog.capture('quiz_email_corrected', { from_domain: email.split('@')[1], to_domain: sug.split('@')[1] });
+            };
+            box.querySelector('.q-suggest-no').onclick = () => { emailSuggestedFor = email; box.hidden = true; submitEmail(); };
+        }
+        function checkPhone(raw) {
+            let d = String(raw || '').replace(/[^0-9+]/g, '');
+            if (/^9[1-9]\d{6,7}$/.test(d)) d = '0' + d; // hrvatski mobitel upisan bez nule (91 234 5678)
+            const n = UrsaTrack.normPhone(d);
+            if (!n) return { ok: false, msg: 'Upiši broj mobitela, npr. 091 234 5678, ili ostavi polje prazno.' };
+            if (n.startsWith('385')) {
+                const rest = n.slice(3);
+                if (!/^9[1-9]\d{6,7}$/.test(rest)) return { ok: false, msg: 'Ovo ne izgleda kao hrvatski mobitel (npr. 091 234 5678). Provjeri broj ili ostavi polje prazno.' };
+                return { ok: true, digits: n, pretty: '+385 ' + rest.slice(0, 2) + ' ' + rest.slice(2, 5) + ' ' + rest.slice(5) };
+            }
+            return { ok: true, digits: n, pretty: '+' + n };
+        }
+        const PHONE_HINT = 'Mail zna završiti u spamu. Ostavi broj pa ti plan pošaljemo i porukom.';
+        document.getElementById('input-email').addEventListener('blur', () => {
+            const email = document.getElementById('input-email').value.trim().toLowerCase();
+            const sug = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? suggestEmail(email) : '';
+            if (sug && emailSuggestedFor !== email) showEmailSuggestion(email, sug);
+        });
+        document.getElementById('input-phone').addEventListener('blur', () => {
+            const raw = document.getElementById('input-phone').value.trim();
+            const hint = document.getElementById('phone-hint');
+            if (!raw) { hint.textContent = PHONE_HINT; return; }
+            const pc = checkPhone(raw);
+            hint.textContent = pc.ok ? 'Plan šaljemo i na: ' + pc.pretty : pc.msg;
+        });
+
         function submitEmail() {
             const email = document.getElementById('input-email').value.trim().toLowerCase();
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { showError('input-email', 'Upiši ispravnu email adresu.'); return; }
+            const sug = suggestEmail(email);
+            if (sug && emailSuggestedFor !== email) { showEmailSuggestion(email, sug); return; }
+            document.getElementById('email-suggest').hidden = true;
             const phoneRaw = document.getElementById('input-phone').value.trim();
-            const phone = phoneRaw ? UrsaTrack.normPhone(phoneRaw) : '';
-            if (phoneRaw && !phone) { showError('input-phone', 'Upiši ispravan broj mobitela ili ostavi polje prazno.'); return; }
+            let phone = '';
+            if (phoneRaw) {
+                const pc = checkPhone(phoneRaw);
+                if (!pc.ok) { showError('input-phone', pc.msg); return; }
+                phone = pc.digits;
+            }
             state.email = email;
             state.phone = phone ? '+' + phone : '';
             UrsaTrack.person.save(email, state.name !== 'Prijatelju' ? state.name : '', state.phone);

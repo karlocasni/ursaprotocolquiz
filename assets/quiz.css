@@ -110,3 +110,7 @@ body { min-height: 100svh; display: flex; flex-direction: column; }
     .intro-img img:last-child { height: 100%; }
     .intro-img .claws { height: 88%; top: -4%; }
 }
+.q-suggest { color: #f2b632; font-size: 0.92rem; line-height: 1.6; }
+.q-suggest b { color: #fff; }
+.q-suggest button { font: 600 0.85rem var(--body); border-radius: 6px; padding: 4px 10px; margin: 2px 4px 0 0; cursor: pointer; border: 1px solid var(--line); background: var(--bg-2); color: #fff; }
+.q-suggest .q-suggest-yes { background: #f2b632; color: #141414; border-color: #f2b632; }

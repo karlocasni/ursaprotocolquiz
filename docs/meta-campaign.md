@@ -152,3 +152,15 @@ Prospecting ide na kviz (isti funnel), retargeting ravno na VSL jer su kviz već
 Prije/poslije slike klijenata se ne koriste (Meta pravila za mršavljenje).
 
 **Napomena o podacima:** Meta za stabilnu purchase optimizaciju traži oko 50 kupnji tjedno po ad setu. Mi imamo 1–2, pa će ad set dugo biti u "Learning limited" i rezultati će oscilirati. Zato prvih 7 dana pratimo i cijenu po kliku na checkout (`InitiateCheckout`).
+
+### Nove kreative u purchase kampanji (30. 11. 2026., PAUSED)
+
+Iz Geminija (images/ads), "nije za svakoga" smjer:
+
+| Ad | Ad set | ID |
+| --- | --- | --- |
+| P_STATIC_NIJEZASVAKOGA_4x5 (checklista na oglasnoj ploči u teretani) | PROSPECT_BROAD_HR_25-54 | `120255165886510120` |
+| P_STATIC_BRZITRIK_4x5 ("Ako tražiš brzi trik, preskoči ovo", tramvajska stanica) | PROSPECT_BROAD_HR_25-54 | `120255165887330120` |
+| RT_STATIC_GARANCIJA_4x5 ("90 dana ili ti vraćam sve", link na VSL) | RT_LEADS_NO_PURCHASE_30D | `120255165888120120` |
+
+Audit i presuda vijeća (30. 11.): ne prebacivati sav budžet na Purchase prije 10+ kupnji; upaliti retargeting, lead kampanju fokusirati na muškarce 25–44 s kvalificirajućim kreativama, a glavnu polugu tražiti u razgovoru (Ace, WhatsApp) i u popravku mailova.

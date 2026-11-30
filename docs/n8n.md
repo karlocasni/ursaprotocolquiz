@@ -124,3 +124,7 @@ Ursa ne prati Slack, pa leadove iz oglasa dobiva na mail.
 - **Izgled:** prvo leadovi s mobitelom (kartica s brojem za poziv, WhatsApp linkom, emailom i odgovorima), pa zainteresirani bez broja (pola videa ili checkout), pa ostali. Unutar grupe najtopliji su na vrhu. Prilog `leadovi.csv` (separator `;`, UTF-8) otvara se u Excelu.
 - **Primatelji:** `EMAIL_TO` u Configu. U repou je prazan jer je repo javan; pravi primatelji (Ursa i vlasnik) upisani su samo u n8n.
 - Šalje se preko Resenda (credential **Ursa**) s `ursa@nemaneide.com`.
+
+## Mailovi A, B, C bez linkova (30. 11. 2026.)
+
+Testni Mail A s linkovima završio je u Gmailovom Spamu. Mailovi A (1 h nakon kviza), B (24 h) i C (1 h nakon checkouta) sada idu kao **čisti tekst bez ijednog linka** (bez HTML dijela). Ursin broj je u tekstu, a Mail A umjesto linka na plan traži odgovor ("odgovori i poslat ću ti plan"). Odgovori grade ugled pošiljatelja. Mail D (24 h nakon checkouta) i dalje ima link na plan.

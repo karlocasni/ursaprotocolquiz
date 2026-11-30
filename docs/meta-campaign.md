@@ -132,3 +132,23 @@ ime `EXCL_IG_ENGAGERS_365D`. Zatim se doda u `excluded_custom_audiences` ad seta
 1. `LAL_CLIENTS_1-3` lookalike 1–3 % iz `EXCL_CLIENTS_LIST` (oko 1.000 kupaca), Hrvatska.
 2. Warm kampanja na IG/FB engagere i followere koji nisu kupili (glavni izvor prihoda do sada), mali budžet.
 3. Retargeting `RT_QUIZ_NO_LEAD_14D` i `RT_LANDED_NO_QUIZ_7D` kad prijeđu ~1.000 ljudi.
+
+## Purchase kampanja (pripremljeno 30. 11. 2026., sve PAUSED)
+
+Cilj: Meta optimizira na **kupnju** (pixel `Purchase`), ne na lead. Purchase stiže iz preglednika (checkout stub) i sa servera (Apps Script CAPI) s istim order ID-em.
+
+| Što | Ime | ID |
+| --- | --- | --- |
+| Kampanja | URSA_PURCHASE_2026-12 (OUTCOME_SALES, ABO) | `120255164981680120` |
+| Ad set | PROSPECT_BROAD_HR_25-54: 20 €/dan, Purchase, 7 dana klik, HR (stanovnici) 25–54, isključeni kupci, pratitelji, klijenti, IG engageri i `RT_LEADS_NO_PURCHASE_30D` | `120255164986330120` |
+| Ad set | RT_LEADS_NO_PURCHASE_30D: 5 €/dan, Purchase, samo ljudi koji su ispunili kviz u zadnjih 30 dana a nisu kupili | `120255164987920120` |
+| Publika | RT_LEADS_NO_PURCHASE_30D (pixel `Lead` 30 dana, bez `Purchase` 180 dana) | `120255164980160120` |
+| Ad (prospect) | P_STATIC_LETAK_4x5 (kreativa `1815041469705019`) | `120255164996980120` |
+| Ad (prospect) | P_STATIC_ISTIPLAN_4x5 (kreativa `1859709491888206`) | `120255164997600120` |
+| Ad (prospect) | P_VIDEO_4RAZLOGA_58s (kreativa `2269195926978322`) | `120255164999240120` |
+| Ad (retargeting) | RT_VIDEO_PLANCEKA: Ursin video, link ravno na `vsl.html`, tekst "plan je spreman" + garancija | `120255165007420120` |
+
+Prospecting ide na kviz (isti funnel), retargeting ravno na VSL jer su kviz već prošli.
+Prije/poslije slike klijenata se ne koriste (Meta pravila za mršavljenje).
+
+**Napomena o podacima:** Meta za stabilnu purchase optimizaciju traži oko 50 kupnji tjedno po ad setu. Mi imamo 1–2, pa će ad set dugo biti u "Learning limited" i rezultati će oscilirati. Zato prvih 7 dana pratimo i cijenu po kliku na checkout (`InitiateCheckout`).

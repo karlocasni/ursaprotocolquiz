@@ -119,7 +119,7 @@
             {
               "id": "972b7ae5-07f6-4043-abd1-76d3c076bf52",
               "name": "EMAIL_FROM",
-              "value": "Ursa <ursa@nemaneide.com>",
+              "value": "Ursa <ursa@ursaprotocol.com>",
               "type": "string"
             },
             {
@@ -150,6 +150,12 @@
               "id": "5b0e7c1a-2f4d-4a8e-9c61-replyto000001",
               "name": "REPLY_TO",
               "value": "",
+              "type": "string"
+            },
+            {
+              "id": "5b0e7c1a-2f4d-4a8e-9c61-alertfrom0001",
+              "name": "ALERT_FROM",
+              "value": "Ursa leadovi <ursa@ursaprotocol.com>",
               "type": "string"
             }
           ]

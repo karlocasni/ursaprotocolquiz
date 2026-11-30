@@ -136,3 +136,9 @@ Testni Mail A s linkovima završio je u Gmailovom Spamu. Mailovi A (1 h nakon kv
 ## Odgovori na mailove idu Ursi (30. 11. 2026.)
 
 `ursa@nemaneide.com` nema sandučić (MX je na Zohu, ali korisnik ne postoji), pa bi se odgovori leadova vraćali. Mailovi A–D sad imaju `reply_to` iz Config `REPLY_TO` (Ursin Gmail; u repou prazno jer je repo javan), a `List-Unsubscribe` mailto ide na istu adresu. Slanje i dalje ide preko Resenda.
+
+## Slanje s ursaprotocol.com (30. 11. 2026.)
+
+Svi mailovi (A–D leadovima, jutarnji popis leadova, obavijest o checkoutu) šalju se s `ursa@ursaprotocol.com` preko Resenda. Domena je dodana u Resend (regija eu-west-1) i potvrđena; DNS kod Porkbuna: `resend._domainkey` (DKIM), `send` MX + SPF TXT, `rsend` CNAME, `_dmarc` (`p=none`).
+
+mail-tester.com: **10/10** bez Reply-To, **7,3/10** s Gmail Reply-To (SpamAssassin `FREEMAIL_FORGED_REPLYTO`, −2,5). Dok `ursa@ursaprotocol.com` nema prosljeđivanje na Ursin Gmail (Porkbun → Email Forwarding), `REPLY_TO` ostaje Gmail da se odgovori ne izgube. Kad se prosljeđivanje postavi: `REPLY_TO` isprazniti u n8n Configu i ponoviti test na mail-testeru.

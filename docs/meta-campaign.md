@@ -164,3 +164,22 @@ Iz Geminija (images/ads), "nije za svakoga" smjer:
 | RT_STATIC_GARANCIJA_4x5 ("90 dana ili ti vraćam sve", link na VSL) | RT_LEADS_NO_PURCHASE_30D | `120255165888120120` |
 
 Audit i presuda vijeća (30. 11.): ne prebacivati sav budžet na Purchase prije 10+ kupnji; upaliti retargeting, lead kampanju fokusirati na muškarce 25–44 s kvalificirajućim kreativama, a glavnu polugu tražiti u razgovoru (Ace, WhatsApp) i u popravku mailova.
+
+### Plan lansiranja purchase kampanje (vijeće, 30. 11. 2026.)
+
+Pripremljeno, sve i dalje PAUSED do vlasnikovog "pokreni":
+
+| Što | Postavka |
+| --- | --- |
+| PROSPECT_MUSKARCI_HR_28-54 (`120255164986330120`) | 20 €/dan, Purchase, samo muškarci 28–54, HR stanovnici |
+| Prospect oglasi koji se pale | P_CALLOUT_MUSKARCI30 (`120255167000100120`), P_URSA_PREGLEDAVA (`120255167009390120`), P_NISILIJEN_NEMASPLAN (`120255167009150120`), P_CHECK_OVOJEZATEBE (`120255166999780120`), P_GARANCIJA_URSA (`120255168023610120`) |
+| RT_LEADS_NO_PURCHASE_30D (`120255164987920120`) | 5 €/dan; pale se RT_VIDEO_PLANCEKA (`120255165007420120`) i RT_GARANCIJA_URSA (`120255167009870120`) |
+| Lead kampanja BROAD_HR_25-54 | spušta se na 8 €/dan, samo muškarci 28–54, samo letak; puni retargeting i Aceovu listu |
+| Ostaje ugašeno | Gemini scene bez Urse, stare kreative sa znatiželjom u purchase kampanji, 1.012 (dok se brojka ne potvrdi), ostale v2 statike kao rezerva |
+
+Pravila:
+- Kreativa se gasi nakon 40 € potrošnje bez ijednog klika na checkout.
+- Nakon 150 € bez ijednog klika na checkout cijela postavka se preispituje.
+- Ako do 8. 12. ima manje od 3 kupnje, prospect se prebacuje na optimizaciju InitiateCheckout.
+- Skaliranje +20 % svaka 3 dana ako je cijena po kupnji ispod 150 €.
+- Prva ozbiljna procjena nakon 14 dana. Svaki klik na checkout Ace zove u roku od 15 minuta.

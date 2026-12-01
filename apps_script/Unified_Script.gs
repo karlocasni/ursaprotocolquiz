@@ -520,6 +520,7 @@ function columnLetter(n) {
 }
 
 // Most recent 'Leads' row with this email, as {lowercased header: display value}. null if none.
+// Without fbc it borrows fbc (and fbp) from an older row of the same email, if its click is under 7 days old.
 function findLatestLead(ss, email) {
     const target = String(email || '').trim().toLowerCase();
     if (!target || target === 'n/a') return null;
@@ -529,14 +530,28 @@ function findLatestLead(ss, email) {
     const headers = data[0].map(function (h) { return String(h).trim().toLowerCase(); });
     const emailCol = headers.indexOf('email');
     if (emailCol === -1) return null;
+    const fbcCol = headers.indexOf('fbc'), fbpCol = headers.indexOf('fbp');
+    let lead = null;
     for (let i = data.length - 1; i >= 1; i--) {
-        if (String(data[i][emailCol]).trim().toLowerCase() === target) {
-            const lead = {};
+        if (String(data[i][emailCol]).trim().toLowerCase() !== target) continue;
+        if (!lead) {
+            lead = {};
             headers.forEach(function (h, c) { if (h) lead[h] = String(data[i][c] || '').trim(); });
+            if (lead.fbc || fbcCol === -1) return lead;
+            continue;
+        }
+        // The newest row has no ad click id (e.g. came back via nemaneide.com or another browser).
+        // An older row of the same email may still hold one from the ad click: Meta needs it to
+        // credit the sale to the ad, and only within the 7-day click window.
+        const fbc = String(data[i][fbcCol] || '').trim();
+        const clickMs = Number(fbc.split('.')[2]);
+        if (fbc && clickMs && Date.now() - clickMs <= 7 * 86400000) {
+            lead.fbc = fbc;
+            if (!lead.fbp && fbpCol !== -1) lead.fbp = String(data[i][fbpCol] || '').trim();
             return lead;
         }
     }
-    return null;
+    return lead;
 }
 
 function idOf(v) {
@@ -597,7 +612,26 @@ function resolvePurchaseAmount(job) {
         if (unit !== null) cents = unit * (firstNumber(ev.quantity) || 1);
     }
     const currency = String(checkout.currency || order.currency || ev.currency || price.currency || 'EUR').toUpperCase();
-    return { value: cents === null ? 0 : Math.round(cents) / 100, currency: currency, checkout: checkout };
+    const paid = cents === null ? 0 : Math.round(cents) / 100;
+
+    // Payment on installments: the price has recurring_period_count > 1 (SureCart: full_amount =
+    // amount x recurring_period_count). The full package value is this payment times the number of
+    // payments, so a coupon on the first payment carries over; without a paid amount, full_amount.
+    const periods = firstNumber(price.recurring_period_count);
+    const installments = periods !== null && periods > 1 ? Math.round(periods) : 1;
+    let full = paid;
+    if (installments > 1) {
+        if (paid > 0) full = Math.round(paid * installments * 100) / 100;
+        else {
+            const fullCents = firstNumber(price.full_amount);
+            if (fullCents !== null) full = Math.round(fullCents * (firstNumber(ev.quantity) || 1)) / 100;
+        }
+    }
+    return {
+        value: full, paidNow: paid, installments: installments,
+        paymentType: installments > 1 ? 'rate' : 'jednokratno',
+        currency: currency, checkout: checkout
+    };
 }
 
 function sha256Hex(str) {
@@ -636,7 +670,7 @@ function logCapi(ss, target, orderId, code, body) {
 // Builds the Purchase payload from the SureCart data and sends it to Meta CAPI and PostHog.
 // Every step is isolated: a failure here never touches Sheet1 or the webhook response.
 function sendPurchaseTracking(ss, job) {
-    let amount = { value: 0, currency: 'EUR', checkout: {} };
+    let amount = { value: 0, paidNow: 0, installments: 1, paymentType: 'jednokratno', currency: 'EUR', checkout: {} };
     try { amount = resolvePurchaseAmount(job); } catch (err) { Logger.log("Amount error: " + err); }
     const checkout = amount.checkout || {};
     const cust = job.custData || {};
@@ -654,7 +688,10 @@ function sendPurchaseTracking(ss, job) {
     const purchase = {
         eventId: job.orderId,
         orderNumber: job.orderNumber,
-        value: amount.value,
+        value: amount.value,          // full package value (all installments)
+        paidNow: amount.paidNow,      // what was charged in this order
+        installments: amount.installments,
+        paymentType: amount.paymentType,
         currency: amount.currency,
         contentName: job.variantName,
         email: email, phone: phone, firstName: firstName, lastName: lastName,
@@ -702,7 +739,10 @@ function sendMetaPurchase(ss, p) {
                 value: Number(p.value) || 0,
                 currency: String(p.currency || 'EUR').toUpperCase(),
                 content_name: String(p.contentName || ''),
-                order_id: String(p.eventId)
+                order_id: String(p.eventId),
+                payment_type: String(p.paymentType || 'jednokratno'),
+                installments: Number(p.installments) || 1,
+                paid_now: Number(p.paidNow) || 0
             }
         }]
     };
@@ -726,6 +766,9 @@ function sendPostHogPurchase(ss, p) {
     const lead = p.lead || {};
     const properties = {
         value: Number(p.value) || 0,
+        paid_now: Number(p.paidNow) || 0,
+        payment_type: String(p.paymentType || 'jednokratno'),
+        installments: Number(p.installments) || 1,
         currency: String(p.currency || 'EUR').toUpperCase(),
         plan: String(p.contentName || ''),
         order_id: String(p.eventId),

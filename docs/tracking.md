@@ -93,7 +93,13 @@ SureCart webhook → postojeći tok upisa u `Sheet1` → zatim:
    `action_source: 'website'`. Bez `META_CAPI_TOKEN` ili `META_PIXEL_ID` u Script Properties preskače se tiho.
    Ako postoji `META_TEST_EVENT_CODE`, šalje se kao `test_event_code` (samo za verifikaciju, poslije obrisati).
 3. PostHog `purchase` na `https://eu.i.posthog.com/i/v0/e/`, `distinct_id` = email malim slovima
-   (isti kao `posthog.identify` u quizu), `$insert_id` = order ID, propertyji `value`, `currency`, `plan`, `order_id`, `event_id`.
+   (isti kao `posthog.identify` u quizu), `$insert_id` = order ID, propertyji `value`, `currency`, `plan`, `order_id`, `event_id`,
+   `paid_now`, `payment_type`, `installments`.
+4. **Vrijednost = puni iznos paketa.** Kod plaćanja na rate SureCart cijena ima `recurring_period_count` > 1
+   (`full_amount` = `amount` × broj rata). Meta i PostHog dobivaju `value` = uplata × broj rata (bez uplate:
+   `full_amount`), a uz to `paid_now` (što je stvarno naplaćeno), `payment_type` (`rate` / `jednokratno`) i
+   `installments`. Pixel na stranici potvrde već šalje punu cijenu paketa s VSL-a (cookie `ursa_ck`), pa se
+   oba eventa slažu. U PostHogu je zato "Prihod po danu" ugovorena vrijednost; naplaćeno je `paid_now`.
 
 ## Checkout (SureCart / WordPress, izvan repoa)
 

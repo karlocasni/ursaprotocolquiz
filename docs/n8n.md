@@ -142,3 +142,13 @@ Testni Mail A s linkovima završio je u Gmailovom Spamu. Mailovi A (1 h nakon kv
 Svi mailovi (A–D leadovima, jutarnji popis leadova, obavijest o checkoutu) šalju se s `ursa@ursaprotocol.com` preko Resenda. Domena je dodana u Resend (regija eu-west-1) i potvrđena; DNS kod Porkbuna: `resend._domainkey` (DKIM), `send` MX + SPF TXT, `rsend` CNAME, `_dmarc` (`p=none`).
 
 mail-tester.com: **10/10** bez Reply-To, **7,3/10** s Gmail Reply-To (SpamAssassin `FREEMAIL_FORGED_REPLYTO`, −2,5). Dok `ursa@ursaprotocol.com` nema prosljeđivanje na Ursin Gmail (Porkbun → Email Forwarding), `REPLY_TO` ostaje Gmail da se odgovori ne izgube. Kad se prosljeđivanje postavi: `REPLY_TO` isprazniti u n8n Configu i ponoviti test na mail-testeru.
+
+## Jedan link po mailu (1. 12. 2026., odluka vijeća)
+
+Svi mailovi leadovima su čisti tekst (bez HTML-a), najviše jedan link, uvijek na istu domenu kao pošiljatelj ili wa.me:
+- A (1 h, nije otvorio VSL): `https://ursaprotocol.com/vsl.html?utm_source=email&utm_campaign=mail_a`
+- B (24 h, < pola videa): bez linka, traži odgovor
+- C (1 h nakon checkouta): wa.me link na Ursin WhatsApp
+- D (24 h nakon checkouta): `https://ursaprotocol.com/vsl.html?utm_source=email&utm_campaign=mail_d`, WhatsApp samo kao broj
+
+Resend click/open tracking je isključen za obje domene (linkovi se ne prepisuju). Link iz maila otvara VSL bez osobnih parametara iz kviza.

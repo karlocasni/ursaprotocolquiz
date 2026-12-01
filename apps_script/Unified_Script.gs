@@ -520,6 +520,7 @@ function columnLetter(n) {
 }
 
 // Most recent 'Leads' row with this email, as {lowercased header: display value}. null if none.
+// Without fbc it borrows fbc (and fbp) from an older row of the same email, if its click is under 7 days old.
 function findLatestLead(ss, email) {
     const target = String(email || '').trim().toLowerCase();
     if (!target || target === 'n/a') return null;
@@ -529,14 +530,28 @@ function findLatestLead(ss, email) {
     const headers = data[0].map(function (h) { return String(h).trim().toLowerCase(); });
     const emailCol = headers.indexOf('email');
     if (emailCol === -1) return null;
+    const fbcCol = headers.indexOf('fbc'), fbpCol = headers.indexOf('fbp');
+    let lead = null;
     for (let i = data.length - 1; i >= 1; i--) {
-        if (String(data[i][emailCol]).trim().toLowerCase() === target) {
-            const lead = {};
+        if (String(data[i][emailCol]).trim().toLowerCase() !== target) continue;
+        if (!lead) {
+            lead = {};
             headers.forEach(function (h, c) { if (h) lead[h] = String(data[i][c] || '').trim(); });
+            if (lead.fbc || fbcCol === -1) return lead;
+            continue;
+        }
+        // The newest row has no ad click id (e.g. came back via nemaneide.com or another browser).
+        // An older row of the same email may still hold one from the ad click: Meta needs it to
+        // credit the sale to the ad, and only within the 7-day click window.
+        const fbc = String(data[i][fbcCol] || '').trim();
+        const clickMs = Number(fbc.split('.')[2]);
+        if (fbc && clickMs && Date.now() - clickMs <= 7 * 86400000) {
+            lead.fbc = fbc;
+            if (!lead.fbp && fbpCol !== -1) lead.fbp = String(data[i][fbpCol] || '').trim();
             return lead;
         }
     }
-    return null;
+    return lead;
 }
 
 function idOf(v) {

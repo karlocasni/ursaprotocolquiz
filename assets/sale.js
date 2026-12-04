@@ -36,8 +36,12 @@
         return `<a class="sale-strip" href="#premium-plan" data-cta="black november traka"><b>BLACK NOVEMBER</b><em><u>Pogledaj popust</u> <i aria-hidden="true">↓</i></em></a>`;
     }
 
+    // Redovne cijene na rate, iste kao na checkoutu (SureCart: 2 x 299 i 2 x 199)
+    const RATE = { premium: 299, standard: 199 };
+    const partsHtml = plan => RATE[plan] ? `<p class="price-parts">ili 2 rate po ${RATE[plan]}€</p>` : '';
+
     function priceHtml(plan, regular) {
-        if (!active) return `<p class="price">${regular}<span>€</span></p>`;
+        if (!active) return `<div class="price-box"><p class="price">${regular}<span>€</span></p>${partsHtml(plan)}</div>`;
         const p = PLANS[plan];
         return `<div class="sale-price" data-plan="${plan}">
             <p class="sr-only">Cijena ${p.now}€ umjesto ${p.old}€, ${p.parts}</p>

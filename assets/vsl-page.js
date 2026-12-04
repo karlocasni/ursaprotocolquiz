@@ -11,7 +11,7 @@
         standard: 'https://nemaneide.ursaprotocol.com/checkout/'
     };
     // Bez sale.js (npr. stara stranica iz cachea) ponuda radi s redovnim cijenama
-    const sale = window.UrsaSale || { active: false, stripHtml: () => '', barHtml: () => '', priceHtml: (plan, regular) => `<p class="price">${regular}<span>€</span></p>`, url: (plan, regular) => regular, start: () => {} };
+    const sale = window.UrsaSale || { active: false, stripHtml: () => '', barHtml: () => '', priceHtml: (plan, regular) => `<div class="price-box"><p class="price">${regular}<span>€</span></p><p class="price-parts">ili 2 rate po ${{ premium: 299, standard: 199 }[plan]}€</p></div>`, url: (plan, regular) => regular, start: () => {} };
     const WHATSAPP = 'https://wa.me/385992088022?text=%20URSAPROTOCOL';
     const REGULAR = { premium: 597, standard: 397 }; // isto kao priceHtml u offerHtml()
 
@@ -72,7 +72,7 @@
         ['Što ako imam pitanje usred dana ili navečer?', 'Imaš podršku cijeli dan. Pošalji poruku kad god ti treba. U 7 ujutro ili u 11 navečer dobit ćeš odgovor.'],
         ['Što ako nisam zadovoljan?', 'Prati plan do kraja. Ako ne vidiš rezultate, vraćamo ti svaki cent. I Ursa ti daje 200 eura iz vlastitog džepa kao ispriku za izgubljeno vrijeme. Ti dobiješ sve nazad, mi gubimo novac. Spreman je to napraviti jer nijedan muškarac koji je pratio protokol do kraja nije ostao isti.'],
         ['Je li plaćanje sigurno?', 'Potpuno. Plaćanje ide preko sigurnog sustava za naplatu koji koriste najveće svjetske tvrtke. Podaci tvoje kartice idu direktno tom sustavu. Mi ih nikada ne vidimo, ne spremamo i nemamo pristup njima. Sve je zaštićeno bankarskom razinom sigurnosti.'],
-        ['Mogu li plaćati na rate?', 'Da. Prihvaćamo i druge načine plaćanja. Javi nam se porukom i dogovorit ćemo opciju koja ti najviše odgovara.'],
+        ['Mogu li plaćati na rate?', 'Da, oba paketa možeš platiti u 2 rate: 180 dana 2 × 299 €, 90 dana 2 × 199 €. Rate odabereš na checkoutu. Ako ti treba neki drugi način plaćanja, javi nam se porukom.'],
         ['Kad mogu početi?', 'Odmah. Čim se prijaviš, dobiješ pristup aplikaciji i svoj plan. Ne čekaš nikoga. Ne čekaš ponedjeljak.'],
         ['Imam još pitanja.', `Javi nam se porukom klikom na gumb ispod. Odgovaramo brzo.<a class="btn wa" href="${WHATSAPP}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Pošalji poruku na WhatsApp</a>`]
     ];

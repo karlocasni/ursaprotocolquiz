@@ -235,13 +235,13 @@
         <div class="card" id="card-14">
             <h2 class="card-title">Prikupili smo sve što nam treba. Tvoj personalizirani video je spreman.</h2>
             <div class="q-form">
-                <p class="q-form-lead">Upiši email da ti pošaljemo rezultat i link na video, da ga ne izgubiš.</p>
+                <p class="q-form-lead">Upiši email i broj mobitela da ti pošaljemo rezultat i link na video, da ga ne izgubiš.</p>
                 <div class="input-group"><i class="fa-solid fa-envelope"></i><input type="email" id="input-email"
-                        placeholder="Tvoj email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" /></div>
+                        placeholder="Tvoj email" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" /></div>
                 <p class="q-form-hint q-suggest" id="email-suggest" hidden></p>
                 <div class="input-group"><i class="fa-solid fa-phone"></i><input type="tel" id="input-phone"
-                        placeholder="Broj mobitela (neobavezno)" autocomplete="tel" inputmode="tel" /></div>
-                <p class="q-form-hint" id="phone-hint">Mail zna završiti u spamu. Ostavi broj pa ti plan pošaljemo i porukom.</p>
+                        placeholder="Broj mobitela" required autocomplete="tel" inputmode="tel" /></div>
+                <p class="q-form-hint" id="phone-hint">Mail zna završiti u spamu, pa ti plan šaljemo i porukom.</p>
                 <button class="btn" id="btn-email-submit" onclick="submitEmail()">Pokaži mi rješenje</button>
                 <p class="q-form-note">Bez spama. Šaljemo samo tvoj plan i par poruka o njemu, a odjaviti se možeš kad god želiš. Broj koristimo samo da ti pošaljemo plan porukom i da ti se Ursa može javiti.</p>
             </div>
@@ -551,15 +551,15 @@
             let d = String(raw || '').replace(/[^0-9+]/g, '');
             if (/^9[1-9]\d{6,7}$/.test(d)) d = '0' + d; // hrvatski mobitel upisan bez nule (91 234 5678)
             const n = UrsaTrack.normPhone(d);
-            if (!n) return { ok: false, msg: 'Upiši broj mobitela, npr. 091 234 5678, ili ostavi polje prazno.' };
+            if (!n) return { ok: false, msg: 'Upiši broj mobitela, npr. 091 234 5678.' };
             if (n.startsWith('385')) {
                 const rest = n.slice(3);
-                if (!/^9[1-9]\d{6,7}$/.test(rest)) return { ok: false, msg: 'Ovo ne izgleda kao hrvatski mobitel (npr. 091 234 5678). Provjeri broj ili ostavi polje prazno.' };
+                if (!/^9[1-9]\d{6,7}$/.test(rest)) return { ok: false, msg: 'Ovo ne izgleda kao hrvatski mobitel (npr. 091 234 5678). Provjeri broj.' };
                 return { ok: true, digits: n, pretty: '+385 ' + rest.slice(0, 2) + ' ' + rest.slice(2, 5) + ' ' + rest.slice(5) };
             }
             return { ok: true, digits: n, pretty: '+' + n };
         }
-        const PHONE_HINT = 'Mail zna završiti u spamu. Ostavi broj pa ti plan pošaljemo i porukom.';
+        const PHONE_HINT = 'Mail zna završiti u spamu, pa ti plan šaljemo i porukom.';
         document.getElementById('input-email').addEventListener('blur', () => {
             const email = document.getElementById('input-email').value.trim().toLowerCase();
             const sug = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? suggestEmail(email) : '';
@@ -573,6 +573,7 @@
             hint.textContent = pc.ok ? 'Plan šaljemo i na: ' + pc.pretty : pc.msg;
         });
 
+        let phoneMissingLogged = false;
         function submitEmail() {
             const email = document.getElementById('input-email').value.trim().toLowerCase();
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { showError('input-email', 'Upiši ispravnu email adresu.'); return; }
@@ -580,12 +581,15 @@
             if (sug && emailSuggestedFor !== email) { showEmailSuggestion(email, sug); return; }
             document.getElementById('email-suggest').hidden = true;
             const phoneRaw = document.getElementById('input-phone').value.trim();
-            let phone = '';
-            if (phoneRaw) {
-                const pc = checkPhone(phoneRaw);
-                if (!pc.ok) { showError('input-phone', pc.msg); return; }
-                phone = pc.digits;
+            if (!phoneRaw) {
+                showError('input-phone', 'Upiši broj mobitela, npr. 091 234 5678.');
+                // Koliko ljudi zapne na obaveznom broju (bilježi se jednom po posjeti)
+                if (window.posthog && !phoneMissingLogged) { phoneMissingLogged = true; posthog.capture('quiz_phone_missing'); }
+                return;
             }
+            const pc = checkPhone(phoneRaw);
+            if (!pc.ok) { showError('input-phone', pc.msg); return; }
+            const phone = pc.digits;
             state.email = email;
             state.phone = phone ? '+' + phone : '';
             UrsaTrack.person.save(email, state.name !== 'Prijatelju' ? state.name : '', state.phone);
